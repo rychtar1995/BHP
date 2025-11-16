@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz BHP – wersja mobilna</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #f0f2f5;
+      color: #222;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 100vh;
+      padding: 10px;
+    }
+
+    .app {
+      background: #ffffff;
+      width: 100%;
+      max-width: 520px;
+      border-radius: 18px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 14px 18px;
+      background: linear-gradient(135deg, #1976d2, #004ba0);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    header .progress {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .progress-bar-wrapper {
+      width: 100%;
+      background: #e3f2fd;
+      height: 6px;
+      margin-top: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #ffca28;
+      transition: width 0.25s ease;
+    }
+
+    main {
+      flex: 1;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .question-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .question {
+      display: none;
+      border-radius: 12px;
+      background: #fafafa;
+      padding: 14px 12px;
+    }
+
+    .question.active {
+      display: block;
+    }
+
+    .question.correct {
+      border: 1px solid #4caf50;
+      background: #e8f5e9;
+    }
+
+    .question.incorrect {
+      border: 1px solid #f44336;
+      background: #ffebee;
+    }
+
+    .question p {
+      margin: 0 0 10px;
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .answers label {
+      display: block;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      margin-bottom: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    .answers input {
+      margin-right: 8px;
+      transform: translateY(1px);
+    }
+
+    .answers label:hover {
+      background: #eef5ff;
+    }
+
+    .answers label.correct-answer {
+      border-color: #4caf50;
+      background: #e8f5e9;
+      font-weight: 600;
+    }
+
+    .answers label.wrong-answer {
+      border-color: #f44336;
+      background: #ffebee;
+    }
+
+    .message {
+      margin-top: 6px;
+      font-size: 14px;
+      min-height: 18px;
+    }
+
+    .message.ok {
+      color: #2e7d32;
+    }
+
+    .message.bad {
+      color: #c62828;
+    }
+
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-buttons {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.08s, box-shadow 0.08s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: #1976d2;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(25,118,210,0.4);
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      background: #145fa8;
+    }
+
+    .btn-secondary {
+      background: #e0e0e0;
+      color: #222;
+      flex: 1;
+    }
+
+    .btn-secondary:hover {
+      background: #cfcfcf;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: #1976d2;
+      flex: 1;
+    }
+
+    .btn-ghost:hover {
+      background: #e3f2fd;
+    }
+
+    #result {
+      text-align: center;
+      font-size: 15px;
+      margin-top: 4px;
+      color: #333;
+    }
+
+    @media (max-width: 400px) {
+      header h1 {
+        font-size: 16px;
+      }
+      .question p {
+        font-size: 15px;
+      }
+      button {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Quiz BHP</h1>
+      <div class="progress-bar-wrapper">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </div>
+    <div class="progress" id="progressText">1 / 52</div>
+  </header>
+
+  <main>
+    <div class="question-container">
+      <!-- PYTANIA -->
+      <div class="question active" id="q1">
+        <p>1. Który dział Kodeksu pracy poświęcony jest bezpieczeństwu i higienie pracy?</p>
+        <div class="answers">
+          <label><input type="radio" name="q1" value="a"> a) Dział VIII</label>
+          <label><input type="radio" name="q1" value="b"> b) Dział X</label>
+          <label><input type="radio" name="q1" value="c"> c) Dział XII</label>
+          <label><input type="radio" name="q1" value="d"> d) Dział XIV</label>
+        </div>
+        <div class="message" id="msg-q1"></div>
+      </div>
+
+      <div class="question" id="q2">
+        <p>2. Norma dźwigania przy pracy stałej dla kobiet wynosi:</p>
+        <div class="answers">
+          <label><input type="radio" name="q2" value="a"> a) 8 kg</label>
+          <label><input type="radio" name="q2" value="b"> b) 10 kg</label>
+          <label><input type="radio" name="q2" value="c"> c) 12 kg</label>
+          <label><input type="radio" name="q2" value="d"> d) 15 kg</label>
+        </div>
+        <div class="message" id="msg-q2"></div>
+      </div>
+
+      <div class="question" id="q3">
+        <p>3. Czy wypadek w czasie podróży służbowej traktowany jest na równi z wypadkiem przy pracy?</p>
+        <div class="answers">
+          <label><input type="radio" name="q3" value="a"> a) Tak</label>
+          <label><input type="radio" name="q3" value="b"> b) Nie</label>
+          <label><input type="radio" name="q3" value="c"> c) Tylko gdy doszło do niego w miejscu pracy</label>
+          <label><input type="radio" name="q3" value="d"> d) Tylko za zgodą pracodawcy</label>
+        </div>
+        <div class="message" id="msg-q3"></div>
+      </div>
+
+      <div class="question" id="q4">
+        <p>4. Za wypadek śmiertelny uważa się wypadek, w wyniku którego śmierć nastąpiła w okresie nieprzekraczającym od dnia wypadku:</p>
+        <div class="answers">
+          <label><input type="radio" name="q4" value="a"> a) 1 miesiąca</label>
+          <label><input type="radio" name="q4" value="b"> b) 3 miesięcy</label>
+          <label><input type="radio" name="q4" value="c"> c) 6 miesięcy</label>
+          <label><input type="radio" name="q4" value="d"> d) 12 miesięcy</label>
+        </div>
+        <div class="message" id="msg-q4"></div>
+      </div>
+
+      <div class="question" id="q5">
+        <p>5. Wysiłek, w którym dominują zmiany izometryczne mięśni (napięcie mięśni), to:</p>
+        <div class="answers">
+          <label><input type="radio" name="q5" value="a"> a) wysiłek fizyczny dynamiczny</label>
+          <label><input type="radio" name="q5" value="b"> b) wysiłek fizyczny statyczny</label>
+          <label><input type="radio" name="q5" value="c"> c) wysiłek fizyczny mieszany</label>
+          <label><input type="radio" name="q5" value="d"> d) wysiłek fizyczny izotoniczny</label>
+        </div>
+        <div class="message" id="msg-q5"></div>
+      </div>
+
+      <div class="question" id="q6">
+        <p>6. Przyczyny zmęczenia związane z drganiami, organizacją pracy i tempem pracy to:</p>
+        <div class="answers">
+          <label><input type="radio" name="q6" value="a"> a) przyczyny podmiotowe</label>
+          <label><input type="radio" name="q6" value="b"> b) przyczyny przedmiotowe</label>
+          <label><input type="radio" name="q6" value="c"> c) przyczyny psychiczne</label>
+          <label><input type="radio" name="q6" value="d"> d) przyczyny biologiczne</label>
+        </div>
+        <div class="message" id="msg-q6"></div>
+      </div>
+
+      <div class="question" id="q7">
+        <p>7. Przyczyny zmęczenia związane ze złym stanem zdrowia, wiekiem i brakiem odpoczynku to:</p>
+        <div class="answers">
+          <label><input type="radio" name="q7" value="a"> a) przyczyny podmiotowe</label>
+          <label><input type="radio" name="q7" value="b"> b) przyczyny przedmiotowe</label>
+          <label><input type="radio" name="q7" value="c"> c) przyczyny środowiskowe</label>
+          <label><input type="radio" name="q7" value="d"> d) przyczyny losowe</label>
+        </div>
+        <div class="message" id="msg-q7"></div>
+      </div>
+
+      <div class="question" id="q8">
+        <p>8. Praca wykonywana przez człowieka w przysiadzie należy do pozycji:</p>
+        <div class="answers">
+          <label><input type="radio" name="q8" value="a"> a) siedzącej</label>
+          <label><input type="radio" name="q8" value="b"> b) leżącej</label>
+          <label><input type="radio" name="q8" value="c"> c) stojącej</label>
+          <label><input type="radio" name="q8" value="d"> d) wymuszonej</label>
+        </div>
+        <div class="message" id="msg-q8"></div>
+      </div>
+
+      <div class="question" id="q9">
+        <p>9. Podniesienie i jednoczesne przemieszczenie ciężaru na odległość do 2 metrów nazywamy:</p>
+        <div class="answers">
+          <label><input type="radio" name="q9" value="a"> a) noszeniem ciężaru</label>
+          <label><input type="radio" name="q9" value="b"> b) dźwiganiem ciężaru</label>
+          <label><input type="radio" name="q9" value="c"> c) pociąganiem ciężaru</label>
+          <label><input type="radio" name="q9" value="d"> d) transportem zmechanizowanym</label>
+        </div>
+        <div class="message" id="msg-q9"></div>
+      </div>
+
+      <div class="question" id="q10">
+        <p>10. Typowym narzędziem stosowanym w transporcie jezdniowym jest:</p>
+        <div class="answers">
+          <label><input type="radio" name="q10" value="a"> a) taczka dwukołowa</label>
+          <label><input type="radio" name="q10" value="b"> b) wózek widłowy</label>
+          <label><input type="radio" name="q10" value="c"> c) wózek ręczny platformowy</label>
+          <label><input type="radio" name="q10" value="d"> d) żuraw warsztatowy</label>
+        </div>
+        <div class="message" id="msg-q10"></div>
+      </div>
+
+      <div class="question" id="q11">
+        <p>11. Czy dozwolone jest korzystanie z ześlizgu w uzbrojeniu osobistym?</p>
+        <div class="answers">
+          <label><input type="radio" name="q11" value="a"> a) Tak, zawsze</label>
+          <label><input type="radio" name="q11" value="b"> b) Tak, tylko za zgodą dowódcy</label>
+          <label><input type="radio" name="q11" value="c"> c) Nie</label>
+          <label><input type="radio" name="q11" value="d"> d) Tak, ale tylko w czasie ćwiczeń</label>
+        </div>
+        <div class="message" id="msg-q11"></div>
+      </div>
+
+      <div class="question" id="q12">
+        <p>12. Do podstawowych rodzajów ergonomii zaliczamy ergonomię:</p>
+        <div class="answers">
+          <label><input type="radio" name="q12" value="a"> a) koncepcyjną i korekcyjną</label>
+          <label><input type="radio" name="q12" value="b"> b) biologiczną i techniczną</label>
+          <label><input type="radio" name="q12" value="c"> c) chemiczną i organizacyjną</label>
+          <label><input type="radio" name="q12" value="d"> d) ekonomiczną i socjalną</label>
+        </div>
+        <div class="message" id="msg-q12"></div>
+      </div>
+
+      <div class="question" id="q13">
+        <p>13. Wypadek zbiorowy to wypadek, w którym:</p>
+        <div class="answers">
+          <label><input type="radio" name="q13" value="a"> a) ucierpiała jedna osoba</label>
+          <label><input type="radio" name="q13" value="b"> b) ucierpiały co najmniej dwie osoby w jednym zdarzeniu</label>
+          <label><input type="radio" name="q13" value="c"> c) ucierpiało pięć lub więcej osób</label>
+          <label><input type="radio" name="q13" value="d"> d) ucierpiała załoga całej zmiany</label>
+        </div>
+        <div class="message" id="msg-q13"></div>
+      </div>
+
+      <div class="question" id="q14">
+        <p>14. Poszkodowany lub członkowie jego rodziny mogą zgłaszać uwagi do protokołu powypadkowego w terminie:</p>
+        <div class="answers">
+          <label><input type="radio" name="q14" value="a"> a) 3 dni</label>
+          <label><input type="radio" name="q14" value="b"> b) 5 dni</label>
+          <label><input type="radio" name="q14" value="c"> c) 7 dni</label>
+          <label><input type="radio" name="q14" value="d"> d) 14 dni</label>
+        </div>
+        <div class="message" id="msg-q14"></div>
+      </div>
+
+      <div class="question" id="q15">
+        <p>15. Pojazdy powinny znajdować się od słupa ześlizgu w odległości co najmniej:</p>
+        <div class="answers">
+          <label><input type="radio" name="q15" value="a"> a) 1,0 m</label>
+          <label><input type="radio" name="q15" value="b"> b) 1,5 m</label>
+          <label><input type="radio" name="q15" value="c"> c) 1,7 m</label>
+          <label><input type="radio" name="q15" value="d"> d) 2,0 m</label>
+        </div>
+        <div class="message" id="msg-q15"></div>
+      </div>
+
+      <div class="question" id="q16">
+        <p>16. Czy w garażach można przechowywać materiały pędne i smary?</p>
+        <div class="answers">
+          <label><input type="radio" name="q16" value="a"> a) Tak, w ilościach do 5 litrów</label>
+          <label><input type="radio" name="q16" value="b"> b) Tak, bez ograniczeń</label>
+          <label><input type="radio" name="q16" value="c"> c) Nie</label>
+          <label><input type="radio" name="q16" value="d"> d) Tylko za zgodą komendanta</label>
+        </div>
+        <div class="message" id="msg-q16"></div>
+      </div>
+
+      <div class="question" id="q17">
+        <p>17. Bielizna pościelowa powinna być wymieniana co najmniej raz na:</p>
+        <div class="answers">
+          <label><input type="radio" name="q17" value="a"> a) 6 służb</label>
+          <label><input type="radio" name="q17" value="b"> b) 8 służb</label>
+          <label><input type="radio" name="q17" value="c"> c) 10 służb</label>
+          <label><input type="radio" name="q17" value="d"> d) 12 służb</label>
+        </div>
+        <div class="message" id="msg-q17"></div>
+      </div>
+
+      <div class="question" id="q18">
+        <p>18. Zjawisko powstawania ładunków elektrycznych na skutek bezpośredniej przemiany energii mechanicznej na elektryczną nazywamy:</p>
+        <div class="answers">
+          <label><input type="radio" name="q18" value="a"> a) elektrycznością dynamiczną</label>
+          <label><input type="radio" name="q18" value="b"> b) elektrycznością statyczną</label>
+          <label><input type="radio" name="q18" value="c"> c) elektrolizą</label>
+          <label><input type="radio" name="q18" value="d"> d) przepięciem</label>
+        </div>
+        <div class="message" id="msg-q18"></div>
+      </div>
+
+      <div class="question" id="q19">
+        <p>19. Przestrzeń wraz z wyposażeniem w środki i przedmioty pracy, w której pracownik wykonuje pracę, to:</p>
+        <div class="answers">
+          <label><input type="radio" name="q19" value="a"> a) miejsce służby</label>
+          <label><input type="radio" name="q19" value="b"> b) stanowisko pracy</label>
+          <label><input type="radio" name="q19" value="c"> c) obszar roboczy</label>
+          <label><input type="radio" name="q19" value="d"> d) strefa niebezpieczna</label>
+        </div>
+        <div class="message" id="msg-q19"></div>
+      </div>
+
+      <div class="question" id="q20">
+        <p>20. Oświetlenie przestrzeni bez uwzględnienia szczególnych wymagań dotyczących niektórych jej części to oświetlenie:</p>
+        <div class="answers">
+          <label><input type="radio" name="q20" value="a"> a) miejscowe</label>
+          <label><input type="radio" name="q20" value="b"> b) awaryjne</label>
+          <label><input type="radio" name="q20" value="c"> c) ogólne</label>
+          <label><input type="radio" name="q20" value="d"> d) ewakuacyjne</label>
+        </div>
+        <div class="message" id="msg-q20"></div>
+      </div>
+
+      <div class="question" id="q21">
+        <p>21. Porażenie lub oparzenie człowieka prądem elektrycznym nazywamy:</p>
+        <div class="answers">
+          <label><input type="radio" name="q21" value="a"> a) zderzeniem elektrycznym</label>
+          <label><input type="radio" name="q21" value="b"> b) wypadkiem elektrycznym</label>
+          <label><input type="radio" name="q21" value="c"> c) przepięciem</label>
+          <label><input type="radio" name="q21" value="d"> d) porażeniem statycznym</label>
+        </div>
+        <div class="message" id="msg-q21"></div>
+      </div>
+
+      <div class="question" id="q22">
+        <p>22. Które z poniższych stwierdzeń NIE jest elementem definicji wypadku przy pracy?</p>
+        <div class="answers">
+          <label><input type="radio" name="q22" value="a"> a) nagłość zdarzenia</label>
+          <label><input type="radio" name="q22" value="b"> b) przyczyna zewnętrzna</label>
+          <label><input type="radio" name="q22" value="c"> c) związek z pracą</label>
+          <label><input type="radio" name="q22" value="d"> d) brak urazu lub śmierci</label>
+        </div>
+        <div class="message" id="msg-q22"></div>
+      </div>
+
+      <div class="question" id="q23">
+        <p>23. Czynniki takie jak zagrożenie porażeniem prądem elektrycznym i zagrożenie pożarem zaliczamy do czynników:</p>
+        <div class="answers">
+          <label><input type="radio" name="q23" value="a"> a) szkodliwych</label>
+          <label><input type="radio" name="q23" value="b"> b) uciążliwych</label>
+          <label><input type="radio" name="q23" value="c"> c) niebezpiecznych</label>
+          <label><input type="radio" name="q23" value="d"> d) psychospołecznych</label>
+        </div>
+        <div class="message" id="msg-q23"></div>
+      </div>
+
+      <div class="question" id="q24">
+        <p>24. Pyły przemysłowe, obciążenie emocjonalne, elektryczność statyczna i promieniowanie jonizujące zaliczamy do czynników:</p>
+        <div class="answers">
+          <label><input type="radio" name="q24" value="a"> a) niebezpiecznych</label>
+          <label><input type="radio" name="q24" value="b"> b) szkodliwych i uciążliwych</label>
+          <label><input type="radio" name="q24" value="c"> c) biologicznych</label>
+          <label><input type="radio" name="q24" value="d"> d) organizacyjnych</label>
+        </div>
+        <div class="message" id="msg-q24"></div>
+      </div>
+
+      <div class="question" id="q25">
+        <p>25. Koce w jednostce powinny być prane co najmniej raz na:</p>
+        <div class="answers">
+          <label><input type="radio" name="q25" value="a"> a) 6 miesięcy</label>
+          <label><input type="radio" name="q25" value="b"> b) 9 miesięcy</label>
+          <label><input type="radio" name="q25" value="c"> c) 12 miesięcy</label>
+          <label><input type="radio" name="q25" value="d"> d) 24 miesiące</label>
+        </div>
+        <div class="message" id="msg-q25"></div>
+      </div>
+
+      <div class="question" id="q26">
+        <p>26. Do podstawowego podziału wypadków zaliczamy wypadek śmiertelny, ciężki oraz:</p>
+        <div class="answers">
+          <label><input type="radio" name="q26" value="a"> a) lekki</label>
+          <label><input type="radio" name="q26" value="b"> b) zbiorowy</label>
+          <label><input type="radio" name="q26" value="c"> c) etyczny</label>
+          <label><input type="radio" name="q26" value="d"> d) drogowy</label>
+        </div>
+        <div class="message" id="msg-q26"></div>
+      </div>
+
+      <div class="question" id="q27">
+        <p>27. Transport ręczny, w którym pracownik przenosi ładunek bez sprzętu pomocniczego, to transport:</p>
+        <div class="answers">
+          <label><input type="radio" name="q27" value="a"> a) bezpośredni</label>
+          <label><input type="radio" name="q27" value="b"> b) mechaniczny</label>
+          <label><input type="radio" name="q27" value="c"> c) zmechanizowany</label>
+          <label><input type="radio" name="q27" value="d"> d) zdalny</label>
+        </div>
+        <div class="message" id="msg-q27"></div>
+      </div>
+
+      <div class="question" id="q28">
+        <p>28. Transport ręczny przy użyciu sprzętu pomocniczego i narzędzi pomocniczych to transport:</p>
+        <div class="answers">
+          <label><input type="radio" name="q28" value="a"> a) ręczny zmechanizowany</label>
+          <label><input type="radio" name="q28" value="b"> b) pośredni</label>
+          <label><input type="radio" name="q28" value="c"> c) zmechanizowany o napędzie ręcznym</label>
+          <label><input type="radio" name="q28" value="d"> d) bezpośredni</label>
+        </div>
+        <div class="message" id="msg-q28"></div>
+      </div>
+
+      <div class="question" id="q29">
+        <p>29. Dział X Kodeksu pracy reguluje zagadnienia dotyczące:</p>
+        <div class="answers">
+          <label><input type="radio" name="q29" value="a"> a) urlopów pracowniczych</label>
+          <label><input type="radio" name="q29" value="b"> b) wynagrodzeń</label>
+          <label><input type="radio" name="q29" value="c"> c) bezpieczeństwa i higieny pracy</label>
+          <label><input type="radio" name="q29" value="d"> d) czasów służby</label>
+        </div>
+        <div class="message" id="msg-q29"></div>
+      </div>
+
+      <div class="question" id="q30">
+        <p>30. Szkolenie wstępne w zakresie BHP obejmuje:</p>
+        <div class="answers">
+          <label><input type="radio" name="q30" value="a"> a) wyłącznie szkolenie okresowe</label>
+          <label><input type="radio" name="q30" value="b"> b) instruktaż wstępny i stanowiskowy</label>
+          <label><input type="radio" name="q30" value="c"> c) tylko instruktaż ogólny</label>
+          <label><input type="radio" name="q30" value="d"> d) kurs pierwszej pomocy</label>
+        </div>
+        <div class="message" id="msg-q30"></div>
+      </div>
+
+      <div class="question" id="q31">
+        <p>31. Przepływ prądu elektrycznego przez ciało człowieka lub jego część oraz skutki tego przepływu nazywamy:</p>
+        <div class="answers">
+          <label><input type="radio" name="q31" value="a"> a) porażeniem elektrycznym</label>
+          <label><input type="radio" name="q31" value="b"> b) wypadkiem mechanicznym</label>
+          <label><input type="radio" name="q31" value="c"> c) porażeniem świetlnym</label>
+          <label><input type="radio" name="q31" value="d"> d) przepięciem sieci</label>
+        </div>
+        <div class="message" id="msg-q31"></div>
+      </div>
+
+      <div class="question" id="q32">
+        <p>32. Dopuszczalny poziom ekspozycji na hałas w środowisku pracy ze względu na ochronę słuchu wynosi:</p>
+        <div class="answers">
+          <label><input type="radio" name="q32" value="a"> a) 75 dB</label>
+          <label><input type="radio" name="q32" value="b"> b) 80 dB</label>
+          <label><input type="radio" name="q32" value="c"> c) 85 dB</label>
+          <label><input type="radio" name="q32" value="d"> d) 90 dB</label>
+        </div>
+        <div class="message" id="msg-q32"></div>
+      </div>
+
+      <div class="question" id="q33">
+        <p>33. Do źródeł hałasu nie zaliczamy:</p>
+        <div class="answers">
+          <label><input type="radio" name="q33" value="a"> a) źródeł mechanicznych</label>
+          <label><input type="radio" name="q33" value="b"> b) źródeł aerodynamicznych</label>
+          <label><input type="radio" name="q33" value="c"> c) źródeł technologicznych</label>
+          <label><input type="radio" name="q33" value="d"> d) źródeł biologicznych</label>
+        </div>
+        <div class="message" id="msg-q33"></div>
+      </div>
+
+      <div class="question" id="q34">
+        <p>34. Najgorsza sprawność organizmu człowieka w ciągu doby przypada w godzinach:</p>
+        <div class="answers">
+          <label><input type="radio" name="q34" value="a"> a) 0:00–2:00</label>
+          <label><input type="radio" name="q34" value="b"> b) 2:00–4:00</label>
+          <label><input type="radio" name="q34" value="c"> c) 4:00–6:00</label>
+          <label><input type="radio" name="q34" value="d"> d) 12:00–14:00</label>
+        </div>
+        <div class="message" id="msg-q34"></div>
+      </div>
+
+      <div class="question" id="q35">
+        <p>35. Minimalna odległość zgrupowania miejsc postojowych dla samochodów od okien budynku powinna wynosić:</p>
+        <div class="answers">
+          <label><input type="radio" name="q35" value="a"> a) 5 m</label>
+          <label><input type="radio" name="q35" value="b"> b) 8 m</label>
+          <label><input type="radio" name="q35" value="c"> c) 10 m</label>
+          <label><input type="radio" name="q35" value="d"> d) 15 m</label>
+        </div>
+        <div class="message" id="msg-q35"></div>
+      </div>
+
+      <div class="question" id="q36">
+        <p>36. Strefa niebezpieczna dla linii 20 kV wynosi:</p>
+        <div class="answers">
+          <label><input type="radio" name="q36" value="a"> a) 3 m</label>
+          <label><input type="radio" name="q36" value="b"> b) 5 m</label>
+          <label><input type="radio" name="q36" value="c"> c) 7 m</label>
+          <label><input type="radio" name="q36" value="d"> d) 10 m</label>
+        </div>
+        <div class="message" id="msg-q36"></div>
+      </div>
+
+      <div class="question" id="q37">
+        <p>37. Prawidłowa definicja wypadku przy pracy to:</p>
+        <div class="answers">
+          <label><input type="radio" name="q37" value="a"> a) każde nagłe zdarzenie w pracy</label>
+          <label><input type="radio" name="q37" value="b"> b) nagłe zdarzenie wywołane przyczyną zewnętrzną powodujące uraz lub śmierć w związku z pracą</label>
+          <label><input type="radio" name="q37" value="c"> c) dowolne zdarzenie powodujące nieobecność pracownika</label>
+          <label><input type="radio" name="q37" value="d"> d) zdarzenie związane z niewłaściwym wykonywaniem obowiązków</label>
+        </div>
+        <div class="message" id="msg-q37"></div>
+      </div>
+
+      <div class="question" id="q38">
+        <p>38. Zespół powypadkowy powinien sporządzić protokół powypadkowy nie później niż w ciągu:</p>
+        <div class="answers">
+          <label><input type="radio" name="q38" value="a"> a) 7 dni od zawiadomienia o wypadku</label>
+          <label><input type="radio" name="q38" value="b"> b) 10 dni od zawiadomienia o wypadku</label>
+          <label><input type="radio" name="q38" value="c"> c) 14 dni od zawiadomienia o wypadku</label>
+          <label><input type="radio" name="q38" value="d"> d) 30 dni od wypadku</label>
+        </div>
+        <div class="message" id="msg-q38"></div>
+      </div>
+
+      <div class="question" id="q39">
+        <p>39. Pracodawca przechowuje protokół powypadkowy wraz z dokumentacją powypadkową przez:</p>
+        <div class="answers">
+          <label><input type="radio" name="q39" value="a"> a) 3 lata</label>
+          <label><input type="radio" name="q39" value="b"> b) 5 lat</label>
+          <label><input type="radio" name="q39" value="c"> c) 10 lat</label>
+          <label><input type="radio" name="q39" value="d"> d) 20 lat</label>
+        </div>
+        <div class="message" id="msg-q39"></div>
+      </div>
+
+      <div class="question" id="q40">
+        <p>40. Renta z ubezpieczenia wypadkowego dla osoby całkowicie niezdolnej do pracy nie może być niższa niż:</p>
+        <div class="answers">
+          <label><input type="radio" name="q40" value="a"> a) 60% podstawy wymiaru</label>
+          <label><input type="radio" name="q40" value="b"> b) 70% podstawy wymiaru</label>
+          <label><input type="radio" name="q40" value="c"> c) 80% podstawy wymiaru</label>
+          <label><input type="radio" name="q40" value="d"> d) 90% podstawy wymiaru</label>
+        </div>
+        <div class="message" id="msg-q40"></div>
+      </div>
+
+      <div class="question" id="q41">
+        <p>41. Znaki bezpieczeństwa, których tło jest koloru niebieskiego, to znaki:</p>
+        <div class="answers">
+          <label><input type="radio" name="q41" value="a"> a) informacyjne</label>
+          <label><input type="radio" name="q41" value="b"> b) ostrzegawcze</label>
+          <label><input type="radio" name="q41" value="c"> c) nakazu</label>
+          <label><input type="radio" name="q41" value="d"> d) zakazu</label>
+        </div>
+        <div class="message" id="msg-q41"></div>
+      </div>
+
+      <div class="question" id="q42">
+        <p>42. Masa przedmiotów przenoszonych przy pracy stałej przez jednego mężczyznę nie może przekraczać:</p>
+        <div class="answers">
+          <label><input type="radio" name="q42" value="a"> a) 20 kg</label>
+          <label><input type="radio" name="q42" value="b"> b) 25 kg</label>
+          <label><input type="radio" name="q42" value="c"> c) 30 kg</label>
+          <label><input type="radio" name="q42" value="d"> d) 35 kg</label>
+        </div>
+        <div class="message" id="msg-q42"></div>
+      </div>
+
+      <div class="question" id="q43">
+        <p>43. Niedopuszczalne jest zbiorowe przenoszenie ciężaru o masie przekraczającej:</p>
+        <div class="answers">
+          <label><input type="radio" name="q43" value="a"> a) 300 kg</label>
+          <label><input type="radio" name="q43" value="b"> b) 400 kg</label>
+          <label><input type="radio" name="q43" value="c"> c) 500 kg</label>
+          <label><input type="radio" name="q43" value="d"> d) 600 kg</label>
+        </div>
+        <div class="message" id="msg-q43"></div>
+      </div>
+
+      <div class="question" id="q44">
+        <p>44. Początek paraliżu dróg oddechowych jako reakcja organizmu na przepływ prądu 50 Hz występuje przy natężeniu około:</p>
+        <div class="answers">
+          <label><input type="radio" name="q44" value="a"> a) 10 mA</label>
+          <label><input type="radio" name="q44" value="b"> b) 20 mA</label>
+          <label><input type="radio" name="q44" value="c"> c) 30 mA</label>
+          <label><input type="radio" name="q44" value="d"> d) 50 mA</label>
+        </div>
+        <div class="message" id="msg-q44"></div>
+      </div>
+
+      <div class="question" id="q45">
+        <p>45. Uprawnienie KDR pozwalające odstąpić w trakcie działania ratowniczego od zasad powszechnie uważanych za bezpieczne zawarte jest w:</p>
+        <div class="answers">
+          <label><input type="radio" name="q45" value="a"> a) Kodeksie pracy</label>
+          <label><input type="radio" name="q45" value="b"> b) ustawie o ochronie przeciwpożarowej</label>
+          <label><input type="radio" name="q45" value="c"> c) ustawie o PSP</label>
+          <label><input type="radio" name="q45" value="d"> d) rozporządzeniu o czasie służby</label>
+        </div>
+        <div class="message" id="msg-q45"></div>
+      </div>
+
+      <div class="question" id="q46">
+        <p>46. Intensywna praca wykonywana przez dłuższy okres przy braku odpoczynku prowadzi do:</p>
+        <div class="answers">
+          <label><input type="radio" name="q46" value="a"> a) znużenia</label>
+          <label><input type="radio" name="q46" value="b"> b) przemęczenia</label>
+          <label><input type="radio" name="q46" value="c"> c) euforii</label>
+          <label><input type="radio" name="q46" value="d"> d) odprężenia</label>
+        </div>
+        <div class="message" id="msg-q46"></div>
+      </div>
+
+      <div class="question" id="q47">
+        <p>47. Zagrożenie porażeniem prądem elektrycznym należy do czynników:</p>
+        <div class="answers">
+          <label><input type="radio" name="q47" value="a"> a) niebezpiecznych</label>
+          <label><input type="radio" name="q47" value="b"> b) szkodliwych</label>
+          <label><input type="radio" name="q47" value="c"> c) uciążliwych</label>
+          <label><input type="radio" name="q47" value="d"> d) biologicznych</label>
+        </div>
+        <div class="message" id="msg-q47"></div>
+      </div>
+
+      <div class="question" id="q48">
+        <p>48. Mikroklimat pomieszczenia określają m.in.:</p>
+        <div class="answers">
+          <label><input type="radio" name="q48" value="a"> a) temperatura, ruch powietrza, wilgotność i ciśnienie</label>
+          <label><input type="radio" name="q48" value="b"> b) hałas i oświetlenie</label>
+          <label><input type="radio" name="q48" value="c"> c) promieniowanie jonizujące</label>
+          <label><input type="radio" name="q48" value="d"> d) liczba osób w pomieszczeniu</label>
+        </div>
+        <div class="message" id="msg-q48"></div>
+      </div>
+
+      <div class="question" id="q49">
+        <p>49. Oświetlenie miejsca pracy z uwzględnieniem szczególnych warunków oświetleniowych to oświetlenie:</p>
+        <div class="answers">
+          <label><input type="radio" name="q49" value="a"> a) ogólne</label>
+          <label><input type="radio" name="q49" value="b"> b) miejscowe</label>
+          <label><input type="radio" name="q49" value="c"> c) awaryjne</label>
+          <label><input type="radio" name="q49" value="d"> d) dzienno-sztuczne</label>
+        </div>
+        <div class="message" id="msg-q49"></div>
+      </div>
+
+      <div class="question" id="q50">
+        <p>50. Zespół objawów, które mogą wystąpić bezpośrednio po porażeniu prądem elektrycznym, to:</p>
+        <div class="answers">
+          <label><input type="radio" name="q50" value="a"> a) wstrząs elektryczny</label>
+          <label><input type="radio" name="q50" value="b"> b) udar cieplny</label>
+          <label><input type="radio" name="q50" value="c"> c) wstrząs anafilaktyczny</label>
+          <label><input type="radio" name="q50" value="d"> d) porażenie słoneczne</label>
+        </div>
+        <div class="message" id="msg-q50"></div>
+      </div>
+
+      <div class="question" id="q51">
+        <p>51. Strefa niebezpieczna dla linii 30 kV wynosi:</p>
+        <div class="answers">
+          <label><input type="radio" name="q51" value="a"> a) 3 m</label>
+          <label><input type="radio" name="q51" value="b"> b) 5 m</label>
+          <label><input type="radio" name="q51" value="c"> c) 7 m</label>
+          <label><input type="radio" name="q51" value="d"> d) 10 m</label>
+        </div>
+        <div class="message" id="msg-q51"></div>
+      </div>
+
+      <div class="question" id="q52">
+        <p>52. Na stanowiskach pracy, na których wykonywane są prace szczególnie niebezpieczne, szkolenie okresowe przeprowadza się nie rzadziej niż:</p>
+        <div class="answers">
+          <label><input type="radio" name="q52" value="a"> a) raz na rok</label>
+          <label><input type="radio" name="q52" value="b"> b) raz na dwa lata</label>
+          <label><input type="radio" name="q52" value="c"> c) raz na trzy lata</label>
+          <label><input type="radio" name="q52" value="d"> d) raz na pięć lat</label>
+        </div>
+        <div class="message" id="msg-q52"></div>
+      </div>
+      <!-- KONIEC PYTAŃ -->
+    </div>
+
+    <div class="controls">
+      <button class="btn-primary" onclick="checkCurrent()">Sprawdź odpowiedź</button>
+
+      <div class="nav-buttons">
+        <button class="btn-ghost" onclick="prevQuestion()">&larr; Poprzednie</button>
+        <button class="btn-secondary" onclick="nextQuestion()">Następne &rarr;</button>
+      </div>
+
+      <button class="btn-primary" onclick="showFinalScore()">Pokaż wynik z całego testu</button>
+      <div id="result"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const correctAnswers = {
+    "q1": "b",
+    "q2": "c",
+    "q3": "a",
+    "q4": "c",
+    "q5": "b",
+    "q6": "b",
+    "q7": "a",
+    "q8": "c",
+    "q9": "b",
+    "q10": "b",
+    "q11": "c",
+    "q12": "a",
+    "q13": "b",
+    "q14": "c",
+    "q15": "c",
+    "q16": "c",
+    "q17": "d",
+    "q18": "b",
+    "q19": "b",
+    "q20": "c",
+    "q21": "b",
+    "q22": "d",
+    "q23": "c",
+    "q24": "b",
+    "q25": "c",
+    "q26": "b",
+    "q27": "a",
+    "q28": "b",
+    "q29": "c",
+    "q30": "b",
+    "q31": "a",
+    "q32": "c",
+    "q33": "d",
+    "q34": "b",
+    "q35": "c",
+    "q36": "d",
+    "q37": "b",
+    "q38": "c",
+    "q39": "c",
+    "q40": "c",
+    "q41": "c",
+    "q42": "c",
+    "q43": "c",
+    "q44": "c",
+    "q45": "b",
+    "q46": "b",
+    "q47": "a",
+    "q48": "a",
+    "q49": "b",
+    "q50": "a",
+    "q51": "d",
+    "q52": "a"
+  };
+
+  const questions = Array.from(document.querySelectorAll('.question'));
+  let currentIndex = 0;
+
+  function updateView() {
+    questions.forEach((q, i) => {
+      q.classList.toggle('active', i === currentIndex);
+    });
+    const total = questions.length;
+    document.getElementById('progressText').textContent = (currentIndex + 1) + ' / ' + total;
+    document.getElementById('progressBar').style.width = ((currentIndex + 1) / total) * 100 + '%';
+  }
+
+  function clearStyles(questionEl) {
+    questionEl.classList.remove('correct', 'incorrect');
+    const labels = questionEl.querySelectorAll('.answers label');
+    labels.forEach(l => {
+      l.classList.remove('correct-answer', 'wrong-answer');
+    });
+    const msg = questionEl.querySelector('.message');
+    if (msg) {
+      msg.textContent = '';
+      msg.classList.remove('ok', 'bad');
+    }
+  }
+
+  function checkCurrent() {
+    const questionEl = questions[currentIndex];
+    const qid = questionEl.id;
+    const correct = correctAnswers[qid];
+
+    clearStyles(questionEl);
+
+    const selected = questionEl.querySelector('input[type="radio"]:checked');
+    if (!selected) {
+      const msg = questionEl.querySelector('.message');
+      msg.textContent = 'Zaznacz odpowiedź, aby sprawdzić.';
+      msg.classList.add('bad');
+      return;
+    }
+
+    const labels = questionEl.querySelectorAll('.answers label');
+    labels.forEach(label => {
+      const input = label.querySelector('input');
+      if (input.value === correct) {
+        label.classList.add('correct-answer');
+      }
+      if (input.checked && input.value !== correct) {
+        label.classList.add('wrong-answer');
+      }
+    });
+
+    const msg = questionEl.querySelector('.message');
+    if (selected.value === correct) {
+      questionEl.classList.add('correct');
+      msg.textContent = 'Dobrze! To prawidłowa odpowiedź.';
+      msg.classList.add('ok');
+    } else {
+      questionEl.classList.add('incorrect');
+      msg.textContent = 'Niepoprawnie. Prawidłowa odpowiedź jest zaznaczona na zielono.';
+      msg.classList.add('bad');
+    }
+  }
+
+  function nextQuestion() {
+    if (currentIndex < questions.length - 1) {
+      currentIndex++;
+      updateView();
+    }
+  }
+
+  function prevQuestion() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      updateView();
+    }
+  }
+
+  function showFinalScore() {
+    let score = 0;
+    const total = questions.length;
+
+    questions.forEach(q => {
+      const qid = q.id;
+      const correct = correctAnswers[qid];
+      const selected = q.querySelector('input[type="radio"]:checked');
+      if (selected && selected.value === correct) {
+        score++;
+      }
+    });
+
+    const percent = Math.round((score / total) * 100);
+    const result = document.getElementById('result');
+    result.textContent = 'Twój wynik: ' + score + ' / ' + total + ' (' + percent + '%).';
+  }
+
+  updateView();
+</script>
+</body>
+</html>
